@@ -66,15 +66,25 @@ export async function GET(request) {
 
       const body = await fetchBlocksAsMarkdown(page.id, notionToken);
 
+      const imageFile = props.Image?.files?.[0];
+      const notionImageUrl =
+        imageFile?.file?.url || imageFile?.external?.url || null;
+      const imageId = notionImageUrl
+        ? await uploadImageToStrapi(notionImageUrl, slug, cmsUrl, strapiToken)
+        : null;
+
+      const postData = { title, slug, description, author, body };
+      if (imageId) {
+        postData.image = imageId;
+      }
+
       const strapiRes = await fetch(`${cmsUrl}/api/posts`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${strapiToken}`,
         },
-        body: JSON.stringify({
-          data: { title, slug, description, author, body },
-        }),
+        body: JSON.stringify({ data: postData }),
       });
 
       if (!strapiRes.ok) {
@@ -162,4 +172,28 @@ async function fetchBlocksAsMarkdown(pageId, notionToken) {
     })
     .filter(Boolean)
     .join("\n\n");
+}
+
+async function uploadImageToStrapi(imageUrl, slug, cmsUrl, strapiToken) {
+  const imgRes = await fetch(imageUrl);
+  if (!imgRes.ok) return null;
+
+  const contentType = imgRes.headers.get("content-type") || "image/jpeg";
+  const ext = contentType.split("/")[1]?.split(";")[0] || "jpg";
+  const blob = await imgRes.blob();
+
+  const formData = new FormData();
+  formData.append("files", blob, `${slug}.${ext}`);
+
+  const uploadRes = await fetch(`${cmsUrl}/api/upload`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${strapiToken}`,
+    },
+    body: formData,
+  });
+
+  if (!uploadRes.ok) return null;
+  const uploaded = await uploadRes.json();
+  return uploaded?.[0]?.id ?? null;
 }
