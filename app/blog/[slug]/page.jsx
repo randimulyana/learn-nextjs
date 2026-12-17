@@ -31,6 +31,9 @@ export default async function PostPage({ params: { slug } }) {
   return (
     <>
       <Heading>{post.title}</Heading>
+      {post.description && (
+        <p className="text-slate-600 mb-3">{post.description}</p>
+      )}
       <div className="flex gap-3 pb-2 items-baseline">
         <p className="italic text-sm pb-2">
           {post.date} - {post.author}
