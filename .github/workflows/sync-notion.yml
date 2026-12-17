@@ -1,0 +1,13 @@
+name: Sync Notion to Strapi
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Notion Sync
+        run: curl -sf https://learn-nextjs-mu-ecru-75.vercel.app/api/sync-notion
